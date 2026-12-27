@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-900 dark:bg-[#080D18] dark:text-[#F4F7FC];
+    font-family: "Inter", system-ui, sans-serif;
+  }
+  h1, h2, h3, h4 {
+    font-family: "Space Grotesk", "Inter", sans-serif;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 155, 180, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 217, 255, 0.55);
+}
+
+.react-flow__controls button {
+  background-color: #141F30 !important;
+  border-color: #243754 !important;
+  color: #F4F7FC !important;
+}
+.react-flow__attribution {
+  display: none !important;
+}
+
+@keyframes np-pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 217, 255, 0.25); }
+  50% { box-shadow: 0 0 18px 2px rgba(0, 217, 255, 0.35); }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#1E2E45] dark:bg-[#141F30]/90 dark:backdrop-blur-md;
+  }
+  .glass-panel {
+    @apply rounded-xl border border-[#243754]/80 bg-[#101827]/85 backdrop-blur-xl shadow-2xl shadow-black/40;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#3185FF] to-[#00B8E6] px-4 py-2 text-sm font-medium text-white shadow-lg shadow-[#3185FF]/20 transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-[#243754] dark:bg-[#101827] dark:text-[#F4F7FC] dark:hover:bg-[#1A2940];
+  }
+  .input-field {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#00D9FF] focus:ring-2 focus:ring-[#00D9FF]/20 dark:border-[#243754] dark:bg-[#0D1524] dark:text-[#F4F7FC] dark:placeholder-[#8B9BB4]/70;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium;
+  }
+  .glow-border {
+    box-shadow: 0 0 0 1px rgba(0, 217, 255, 0.2), 0 8px 32px rgba(0, 0, 0, 0.35);
+  }
+}
