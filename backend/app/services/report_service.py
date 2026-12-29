@@ -24,7 +24,7 @@ def generate_csv_report(report_data: dict) -> str:
     writer.writerow([])
 
     writer.writerow(["DEVICES"])
-    writer.writerow(["Name", "Hostname", "IP Address", "Type", "Location", "Status", "Latency (ms)", "Packet Loss (%)", "Last Seen"])
+    writer.writerow(["Name", "Hostname", "IP Address", "Type", "Location", "Status", "Latency (ms)", "Packet Loss (%)", "Packet Loss Reason", "Last Seen"])
     for d in report_data["devices"]:
         writer.writerow([
             d["name"],
@@ -35,6 +35,7 @@ def generate_csv_report(report_data: dict) -> str:
             d["status"],
             d["last_latency_ms"] if d["last_latency_ms"] is not None else "N/A",
             d["last_packet_loss"] if d["last_packet_loss"] is not None else "N/A",
+            d.get("packet_loss_reason", "N/A"),
             d["last_seen"] or "Never",
         ])
     writer.writerow([])
@@ -115,17 +116,18 @@ def generate_pdf_report(report_data: dict) -> bytes:
 
     # Device Inventory Table
     elements.append(Paragraph("Device Status & Latency", section_style))
-    dev_rows = [["Device", "IP Address", "Type", "Status", "Latency", "Loss"]]
+    dev_rows = [["Device", "IP Address", "Type", "Status", "Latency", "Loss", "Loss Reason"]]
     for d in report_data["devices"][:30]:
         dev_rows.append([
-            d["name"][:26],
+            d["name"][:22],
             d["ip_address"],
             d["device_type"],
             d["status"].upper(),
             f"{d['last_latency_ms']} ms" if d["last_latency_ms"] is not None else "N/A",
             f"{d['last_packet_loss']}%" if d["last_packet_loss"] is not None else "N/A",
+            (d.get("packet_loss_reason") or "N/A")[:34],
         ])
-    dt = Table(dev_rows, colWidths=[2.0 * inch, 1.2 * inch, 1.0 * inch, 0.9 * inch, 0.85 * inch, 0.75 * inch])
+    dt = Table(dev_rows, colWidths=[1.45 * inch, 1.0 * inch, 0.78 * inch, 0.68 * inch, 0.65 * inch, 0.52 * inch, 1.62 * inch])
     dt.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0284c7")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),

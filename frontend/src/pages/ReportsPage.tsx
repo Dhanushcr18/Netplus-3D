@@ -101,6 +101,11 @@ export default function ReportsPage() {
           <div className="card overflow-hidden">
             <div className="border-b border-slate-200 px-5 py-3 dark:border-slate-800">
               <h2 className="text-sm font-semibold">Device Availability Snapshot ({report.monitoring_mode.toUpperCase()})</h2>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                {report.monitoring_mode.toLowerCase() === "simulation"
+                  ? "Simulation mode: normal baseline jitter is 0–0.9%, Computer Lab PC 2 simulates degraded latency/loss (1.5–6.2%), and non-critical devices have a 3% timeout chance."
+                  : "Live mode: packet loss and reasons are derived from real ICMP ping probes."}
+              </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -112,21 +117,33 @@ export default function ReportsPage() {
                     <th className="px-4 py-2.5">Status</th>
                     <th className="px-4 py-2.5">Latency</th>
                     <th className="px-4 py-2.5">Packet Loss</th>
+                    <th className="px-4 py-2.5">Reason for Packet Loss</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70">
-                  {report.devices.map((d: any) => (
-                    <tr key={d.id}>
-                      <td className="px-4 py-2.5 font-medium">{d.name}</td>
-                      <td className="px-4 py-2.5 font-mono">{d.ip_address}</td>
-                      <td className="px-4 py-2.5">{d.device_type}</td>
-                      <td className="px-4 py-2.5">
-                        <span className={`badge ${statusColorClass(d.status)}`}>{d.status}</span>
-                      </td>
-                      <td className="px-4 py-2.5 font-mono">{d.last_latency_ms ?? "N/A"} ms</td>
-                      <td className="px-4 py-2.5 font-mono">{d.last_packet_loss ?? "N/A"}%</td>
-                    </tr>
-                  ))}
+                  {report.devices.map((d: any) => {
+                    const lossVal = d.last_packet_loss ?? 0;
+                    const reasonText = d.packet_loss_reason || "No data";
+                    const reasonClass =
+                      d.status === "offline" || lossVal >= 100
+                        ? "text-rose-400"
+                        : d.status === "warning" || lossVal >= 1.5
+                        ? "text-amber-400"
+                        : "text-slate-400";
+                    return (
+                      <tr key={d.id}>
+                        <td className="px-4 py-2.5 font-medium">{d.name}</td>
+                        <td className="px-4 py-2.5 font-mono">{d.ip_address}</td>
+                        <td className="px-4 py-2.5">{d.device_type}</td>
+                        <td className="px-4 py-2.5">
+                          <span className={`badge ${statusColorClass(d.status)}`}>{d.status}</span>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono">{d.last_latency_ms ?? "N/A"} ms</td>
+                        <td className="px-4 py-2.5 font-mono">{d.last_packet_loss ?? "N/A"}%</td>
+                        <td className={`px-4 py-2.5 ${reasonClass}`}>{reasonText}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

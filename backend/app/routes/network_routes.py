@@ -264,6 +264,34 @@ def resolve_alert(alert_id: int):
     return jsonify({"alert": alert.to_dict(), "message": "Alert resolved"}), 200
 
 
+def _infer_packet_loss_reason(device, mode: str, loss_warn: float, lat_warn: float) -> str:
+    loss = device.last_packet_loss
+    lat = device.last_latency_ms
+    if loss is None:
+        return "No data"
+    if mode == "live":
+        if device.status == "offline" or loss >= 100.0:
+            return "ICMP timeout (host unreachable or firewall)"
+        if loss >= loss_warn:
+            return "Possible congestion, faulty link, or Wi-Fi interference"
+        if loss > 0:
+            return "Minor transient jitter or wireless interference"
+        return "None"
+
+    # Simulation mode
+    if device.status == "offline" or loss >= 100.0:
+        return "Simulated packet timeout (non-critical device)"
+    if device.ip_address == "192.168.1.102" and (loss >= 1.5 or (lat is not None and lat >= lat_warn)):
+        return "Simulated degraded link (demo congestion scenario)"
+    if loss >= loss_warn:
+        return "Simulated congestion / elevated packet loss"
+    if lat is not None and lat >= lat_warn:
+        return "Simulated latency spike / queue jitter"
+    if loss > 0:
+        return "Normal baseline jitter (simulated)"
+    return "None"
+
+
 # ------------------- REPORTS -------------------
 def _build_report_payload(start_str: str | None, end_str: str | None) -> dict:
     now = utcnow()
@@ -308,9 +336,18 @@ def _build_report_payload(start_str: str | None, end_str: str | None) -> dict:
     avg_up = round(sum(t.upload_kbps for t in traffic) / len(traffic), 2) if traffic else 0.0
     avg_down = round(sum(t.download_kbps for t in traffic) / len(traffic), 2) if traffic else 0.0
 
+    mode = get_setting("monitoring_mode", "simulation").lower()
+    loss_warn = float(get_setting("packet_loss_warning_pct", "5"))
+    lat_warn = float(get_setting("latency_warning_ms", "80"))
+    device_dicts = []
+    for d in devices:
+        item = d.to_dict()
+        item["packet_loss_reason"] = _infer_packet_loss_reason(d, mode, loss_warn, lat_warn)
+        device_dicts.append(item)
+
     return {
         "generated_at": now.isoformat(),
-        "monitoring_mode": get_setting("monitoring_mode", "simulation"),
+        "monitoring_mode": mode,
         "start_date": start_dt.strftime("%Y-%m-%d"),
         "end_date": end_dt.strftime("%Y-%m-%d"),
         "summary": {
@@ -323,8 +360,8 @@ def _build_report_payload(start_str: str | None, end_str: str | None) -> dict:
             "avg_download_kbps": avg_down,
             "total_alerts": len(alerts),
         },
-        "devices": [d.to_dict() for d in devices],
-        "offline_devices": [d.to_dict() for d in devices if d.status == "offline"],
+        "devices": device_dicts,
+        "offline_devices": [d for d in device_dicts if d["status"] == "offline"],
         "alerts": [a.to_dict() for a in alerts],
         "traffic_history": [t.to_dict() for t in traffic[-40:]],
     }
