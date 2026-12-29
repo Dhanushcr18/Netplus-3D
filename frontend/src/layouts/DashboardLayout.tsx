@@ -8,7 +8,6 @@ import {
   Box,
   ChevronDown,
   FileText,
-  Gauge,
   Globe,
   LayoutDashboard,
   LogOut,
@@ -22,7 +21,6 @@ import {
   Settings,
   Sun,
   X,
-  Zap,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -66,8 +64,6 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Labs",
     items: [
       { to: "/routing-lab", label: "Routing Lab", icon: Route },
-      { to: "/tcp-udp-lab", label: "TCP & UDP Lab", icon: Zap },
-      { to: "/congestion", label: "Congestion & Wi-Fi", icon: Gauge },
     ],
   },
   {

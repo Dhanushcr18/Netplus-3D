@@ -13,8 +13,6 @@ import TrafficAnalyticsPage from "./pages/TrafficAnalyticsPage";
 import IPManagementPage from "./pages/IPManagementPage";
 import RoutersServersPage from "./pages/RoutersServersPage";
 import RoutingLabPage from "./pages/RoutingLabPage";
-import TcpUdpLabPage from "./pages/TcpUdpLabPage";
-import CongestionWirelessPage from "./pages/CongestionWirelessPage";
 import AlertsPage from "./pages/AlertsPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -55,8 +53,6 @@ export default function App() {
               <Route path="ip-management" element={<IPManagementPage />} />
               <Route path="routers-servers" element={<RoutersServersPage />} />
               <Route path="routing-lab" element={<RoutingLabPage />} />
-              <Route path="tcp-udp-lab" element={<TcpUdpLabPage />} />
-              <Route path="congestion" element={<CongestionWirelessPage />} />
               <Route path="alerts" element={<AlertsPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="settings" element={<SettingsPage />} />
