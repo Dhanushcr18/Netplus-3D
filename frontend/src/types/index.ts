@@ -121,7 +121,7 @@ export interface DashboardStats {
   status_distribution: Array<{ name: string; value: number; color: string }>;
   traffic_series: TrafficPoint[];
   daily_usage: Array<{ day: string; upload_kbps: number; download_kbps: number }>;
-  latency_history: Array<{ timestamp: string; avg_latency_ms: number }>;
+  latency_history: Array<{ timestamp: string; avg_latency_ms: number; avg_packet_loss?: number }>;
   top_consumers: Array<{
     device_id: number;
     name: string;

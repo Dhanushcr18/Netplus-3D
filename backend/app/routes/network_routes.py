@@ -10,6 +10,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, Response, current_app, jsonify, request
+from sqlalchemy import func
 from app.models import (
     db,
     utcnow,
@@ -82,6 +83,43 @@ def get_traffic():
             })
     by_device.sort(key=lambda x: x["total_kbps"], reverse=True)
 
+    # Latency & packet loss time series over the requested window
+    mon_query = db.session.query(
+        MonitoringRecord.timestamp,
+        func.avg(MonitoringRecord.latency_ms).label("avg_lat"),
+        func.avg(MonitoringRecord.packet_loss).label("avg_loss"),
+    ).filter(MonitoringRecord.timestamp >= since)
+    if device_id:
+        mon_query = mon_query.filter(MonitoringRecord.device_id == device_id)
+    mon_rows = (
+        mon_query
+        .group_by(MonitoringRecord.timestamp)
+        .order_by(MonitoringRecord.timestamp.asc())
+        .all()
+    )
+    latency_packet_loss_series = [
+        {
+            "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+            "avg_latency_ms": round(float(row.avg_lat or 0), 2),
+            "avg_packet_loss": round(float(row.avg_loss or 0), 2),
+        }
+        for row in mon_rows
+    ]
+
+    # Per-device current latency & packet loss
+    by_device_health = [
+        {
+            "device_id": d.id,
+            "name": d.name,
+            "ip_address": d.ip_address,
+            "status": d.status,
+            "latency_ms": round(d.last_latency_ms, 2) if d.last_latency_ms is not None else 0.0,
+            "packet_loss": round(d.last_packet_loss, 2) if d.last_packet_loss is not None else 0.0,
+        }
+        for d in Device.query.all()
+    ]
+    by_device_health.sort(key=lambda x: (x["packet_loss"], x["latency_ms"]), reverse=True)
+
     return jsonify({
         "range": range_key,
         "monitoring_mode": get_setting("monitoring_mode", "simulation"),
@@ -100,7 +138,9 @@ def get_traffic():
             "avg_utilization_percent": avg_util,
         },
         "series": [r.to_dict() for r in records],
+        "latency_packet_loss_series": latency_packet_loss_series,
         "by_device": by_device,
+        "by_device_health": by_device_health,
         "local_interfaces": get_local_system_interfaces(),
     }), 200
 

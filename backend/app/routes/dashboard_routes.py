@@ -135,13 +135,16 @@ def dashboard_stats():
             })
     top_consumers.sort(key=lambda x: x["total_kbps"], reverse=True)
 
-    # Latency history (averaged per timestamp across last 20 distinct timestamps)
+    # Latency & packet loss history (averaged per timestamp across last 20 distinct timestamps)
     lat_rows = (
         db.session.query(
             MonitoringRecord.timestamp,
             func.avg(MonitoringRecord.latency_ms).label("avg_lat"),
+            func.avg(MonitoringRecord.packet_loss).label("avg_loss"),
         )
-        .filter(MonitoringRecord.latency_ms.isnot(None))
+        .filter(
+            (MonitoringRecord.latency_ms.isnot(None)) | (MonitoringRecord.packet_loss.isnot(None))
+        )
         .group_by(MonitoringRecord.timestamp)
         .order_by(MonitoringRecord.timestamp.desc())
         .limit(20)
@@ -152,6 +155,7 @@ def dashboard_stats():
         {
             "timestamp": row.timestamp.isoformat() if row.timestamp else None,
             "avg_latency_ms": round(float(row.avg_lat or 0), 2),
+            "avg_packet_loss": round(float(row.avg_loss or 0), 2),
         }
         for row in lat_rows
     ]

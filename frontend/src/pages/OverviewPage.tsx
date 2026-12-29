@@ -16,6 +16,8 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ComposedChart,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -62,6 +64,11 @@ export default function OverviewPage() {
   const sparkData = stats.latency_history.map((l) => ({
     time: formatTime(l.timestamp),
     v: l.avg_latency_ms,
+  }));
+  const latencyLossData = stats.latency_history.map((l) => ({
+    time: formatTime(l.timestamp),
+    latency: l.avg_latency_ms,
+    packetLoss: l.avg_packet_loss ?? 0,
   }));
 
   const cards = [
@@ -258,6 +265,80 @@ export default function OverviewPage() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Latency & Packet Loss Trend */}
+      <div className="card p-5">
+        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-sm font-semibold">Latency &amp; Packet Loss Trend</h2>
+            <p className="text-xs text-[#8B9BB4]">
+              Average campus RTT (ms) and packet loss (%) across monitored devices
+            </p>
+          </div>
+          <Link to="/traffic" className="text-xs font-medium text-[#00D9FF] hover:underline">
+            Full Breakdown →
+          </Link>
+        </div>
+        <div className="h-60">
+          {latencyLossData.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={latencyLossData}>
+                <defs>
+                  <linearGradient id="npLat" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#FFB547" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#FFB547" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1E2E45" />
+                <XAxis dataKey="time" tick={{ fill: "#8B9BB4", fontSize: 10 }} />
+                <YAxis
+                  yAxisId="lat"
+                  tick={{ fill: "#FFB547", fontSize: 10 }}
+                  unit=" ms"
+                />
+                <YAxis
+                  yAxisId="loss"
+                  orientation="right"
+                  tick={{ fill: "#FF4D61", fontSize: 10 }}
+                  unit="%"
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#101827",
+                    borderColor: "#243754",
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Area
+                  yAxisId="lat"
+                  type="monotone"
+                  dataKey="latency"
+                  name="Avg Latency (ms)"
+                  stroke="#FFB547"
+                  fill="url(#npLat)"
+                  strokeWidth={2}
+                />
+                <Line
+                  yAxisId="loss"
+                  type="monotone"
+                  dataKey="packetLoss"
+                  name="Avg Packet Loss (%)"
+                  stroke="#FF4D61"
+                  strokeWidth={2}
+                  dot={{ r: 2.5, fill: "#FF4D61" }}
+                  activeDot={{ r: 4 }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex h-full items-center justify-center text-xs text-[#8B9BB4]">
+              No latency or packet loss records yet.
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -5,6 +5,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -46,6 +49,12 @@ export default function TrafficAnalyticsPage() {
     download: r.download_kbps,
     util: r.utilization_percent,
   }));
+  const latencyLossSeries = (data.latency_packet_loss_series || []).map((r: any) => ({
+    time: formatTime(r.timestamp),
+    latency: r.avg_latency_ms,
+    packetLoss: r.avg_packet_loss,
+  }));
+  const deviceHealthData = data.by_device_health || [];
 
   return (
     <div className="space-y-6">
@@ -119,6 +128,84 @@ export default function TrafficAnalyticsPage() {
               <Area type="monotone" dataKey="upload" name="Upload (kbps)" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.25} />
             </AreaChart>
           </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Latency & Packet Loss Graphs */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="card p-5">
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold">Latency &amp; Packet Loss Over Time ({range})</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Average round-trip latency (ms) vs packet loss (%) across polled devices
+            </p>
+          </div>
+          <div className="h-64">
+            {latencyLossSeries.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={latencyLossSeries}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="time" tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                  <YAxis yAxisId="lat" tick={{ fill: "#f59e0b", fontSize: 11 }} unit=" ms" />
+                  <YAxis yAxisId="loss" orientation="right" tick={{ fill: "#fb7185", fontSize: 11 }} unit="%" />
+                  <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: 8 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Area
+                    yAxisId="lat"
+                    type="monotone"
+                    dataKey="latency"
+                    name="Avg Latency (ms)"
+                    stroke="#f59e0b"
+                    fill="#f59e0b"
+                    fillOpacity={0.2}
+                    strokeWidth={2}
+                  />
+                  <Line
+                    yAxisId="loss"
+                    type="monotone"
+                    dataKey="packetLoss"
+                    name="Avg Packet Loss (%)"
+                    stroke="#fb7185"
+                    strokeWidth={2}
+                    dot={{ r: 2.5 }}
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No latency/packet loss samples recorded in this window.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold">Latency &amp; Packet Loss by Device</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Latest per-device RTT and packet loss snapshot
+            </p>
+          </div>
+          <div className="h-64">
+            {deviceHealthData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={deviceHealthData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
+                  <YAxis yAxisId="lat" tick={{ fill: "#f59e0b", fontSize: 11 }} unit=" ms" />
+                  <YAxis yAxisId="loss" orientation="right" tick={{ fill: "#fb7185", fontSize: 11 }} unit="%" />
+                  <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: 8 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar yAxisId="lat" dataKey="latency_ms" name="Latency (ms)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="loss" dataKey="packet_loss" name="Packet Loss (%)" fill="#fb7185" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No device health data available.
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
