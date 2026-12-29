@@ -35,6 +35,10 @@ def create_app(start_monitor: bool = True) -> Flask:
     app.register_blueprint(topology_bp)
     app.register_blueprint(network_bp)
 
+    @app.route("/")
+    def index():
+        return jsonify({"status": "ok", "service": "netpulse-3d-backend"}), 200
+
     @app.errorhandler(404)
     def not_found(_err):
         return jsonify({"error": "Resource not found"}), 404
